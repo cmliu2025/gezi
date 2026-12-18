@@ -1,4 +1,4 @@
-/* 鸽子网盘 · 在线接口 2026.12.18-speed | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0) */
+/* 鸽子网盘 · 在线接口 2026.12.18 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0) */
 var W="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ";
 var C={
 quark:{n:"夸克",api:"https://drive-pc.quark.cn",pr:"ucpro",ref:"https://pan.quark.cn/",
@@ -93,53 +93,13 @@ try{var r=req(o.k,"/1/clouddrive/task","task_id="+t+"&retry_index="+i);if(r.stat
 throw new Error("转存超时");
 }
 function delTmp(k,fid){try{req(k,"/1/clouddrive/file/delete","",{action_type:2,filelist:[fid],exclude_fids:[]});}catch(e){}}
-function bench(url,h,n,sec){
-var total=new java.util.concurrent.atomic.AtomicLong(0),errs=java.util.Collections.synchronizedList(new java.util.ArrayList());
-var stop=Date.now()+sec * 1000,per=Math.floor(209715200 / n),ts=[];
-function job(s,e){
-return new java.lang.Runnable({run:function(){
-try{
-var c=new java.net.URL(url).openConnection();
-c.setConnectTimeout(8000);c.setReadTimeout(8000);
-Object.keys(h).forEach(x=>c.setRequestProperty(x,String(h[x])));
-c.setRequestProperty("Range","bytes="+s+"-"+e);
-var code=c.getResponseCode();
-if(code !=206&&code !=200){errs.add("HTTP "+code);return;}
-var is=c.getInputStream(),buf=java.lang.reflect.Array.newInstance(java.lang.Byte.TYPE,65536),r;
-while(Date.now()<stop&&(r=is.read(buf))>0)total.addAndGet(r);
-is.close();
-}catch(ex){errs.add(String(ex));}
-}});
-}
-var t0=Date.now();
-for(var i=0;i<n;i++){var t=new java.lang.Thread(job(i * per,(i+1)* per - 1));t.start();ts.push(t);}
-ts.forEach(t=>t.join(sec * 1000+5000));
-var el=(Date.now()- t0)/ 1000;
-return{s:total.get()/ 1048576 / el,e:errs.size()?String(errs.get(0)):""};
-}
-function speed(k,url){
-var h={"User-Agent":C[k].ua,"Referer":C[k].ref,"Cookie":ck(k)},n=parseInt(getItem("threads","10"));
-var a=bench(url,h,1,10),b=bench(url,h,n,10);
-var msg="单线程："+a.s.toFixed(2)+" MB/s"+(a.e?"（"+a.e+"）":"")+"\n"+n+" 线程："+b.s.toFixed(2)+" MB/s"+(b.e?"（"+b.e+"）":"")+
-"\n\n"+(b.s>a.s * 1.8?"结论：多线程明显更快，按连接限速，值得做下载引擎":"结论：提升不明显，多半是按账号限速");
-log("测速结果：\n"+msg);
-return $(msg,"测速结果").confirm(()=>{});
-}
 function play(o){
 var k=o.k,share=!!o.sid;
 if(!isLogin(k))return "toast://请先登录"+C[k].n;
 var cache=storage0.getMyVar("pc",{}),key=k+o.fid+getItem("playMode","转码");
-if(getItem("speedTest","")!="1"&&cache[key]&&Date.now()- cache[key].t<600000)return cache[key].v;
+if(cache[key]&&Date.now()- cache[key].t<600000)return cache[key].v;
 keep(k);
 var cat=o.cat,tmp=null,url,v;
-if(getItem("speedTest","")=="1"){
-try{
-if(!share)url=dl(k,o.fid);
-else{try{url=dl(k,o.fid,o);}catch(e){tmp=saveTmp(o);url=dl(k,tmp);}}
-return speed(k,url);
-}catch(e){return "toast://测速失败："+e.message;}
-finally{if(tmp)delTmp(k,tmp);}
-}
 var ph={"Referer":C[k].ref,"cookie":ck(k),"User-Agent":MUA};
 try{
 if(cat=="video"&&getItem("playMode","转码")=="转码"){
@@ -203,5 +163,5 @@ refreshPage(false);
 return "toast://夸克登录成功";
 }catch(e){return "toast://登录失败："+e;}
 }
-var VER="2026.12.18-speed";
+var VER="2026.12.18";
 $.exports={VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr};
