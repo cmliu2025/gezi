@@ -1,4 +1,4 @@
-/* 鸽子网盘 · 在线接口 2026.12.18 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0) */
+/* 鸽子网盘 · 在线接口 2026.12.18.3 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0) */
 var W="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ";
 var C={
 quark:{n:"夸克",api:"https://drive-pc.quark.cn",pr:"ucpro",ref:"https://pan.quark.cn/",
@@ -139,6 +139,37 @@ return "toast://"+e.message;
 if(cat !="image"&&!tmp){cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);}
 return v;
 }
+function op(k,path,body){keep(k);return req(k,path,"uc_param_str=",body);}
+function mkdir(k,p,n){return op(k,"/1/clouddrive/file",{pdir_fid:p,file_name:n,dir_path:"",dir_init_lock:false});}
+function rename(k,fid,n){return op(k,"/1/clouddrive/file/rename",{fid:fid,file_name:n});}
+function del(k,fids){return op(k,"/1/clouddrive/file/delete",{action_type:2,filelist:fids,exclude_fids:[]});}
+function move(k,fids,to){return op(k,"/1/clouddrive/file/move",{action_type:1,to_pdir_fid:to,filelist:fids,exclude_fids:[]});}
+function waitTask(k,t){
+for(var i=0;i<30;i++){
+java.lang.Thread.sleep(i<5?500:1500);
+var r;
+try{r=req(k,"/1/clouddrive/task","uc_param_str=&task_id="+t+"&retry_index="+i);}catch(e){continue;}
+if(r.status==2)return r;
+if(r.failed_code||r.status<0)throw new Error(r.message||(r.failed_code==32003?"网盘容量不足":"转存失败 "+r.failed_code));
+}
+throw new Error("转存超时，可稍后到网盘查看");
+}
+function saveShare(k,sid,pwd,to,items){
+var st=stoken(k,sid,pwd);
+if(!items){
+items=[];
+for(var p=1;p<=20;p++){
+var l=listShare(k,sid,st,"0",p,"file_name:asc").list||[];
+l.forEach(f=>items.push({fid:f.fid,tk:f.share_fid_token}));
+if(l.length<50)break;
+}
+}
+if(!items.length)throw new Error("分享里没有文件");
+var t=req(k,"/1/clouddrive/share/sharepage/save","uc_param_str=",{fid_list:items.map(x=>x.fid),fid_token_list:items.map(x=>x.tk),
+to_pdir_fid:to||"0",pwd_id:sid,stoken:st,pdir_fid:"0",scene:"link"}).task_id;
+waitTask(k,t);
+return items.length;
+}
 function uuid(){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{var r=Math.random()* 16|0;return(c=="x"?r:(r&3|8)).toString(16);});}
 function qr(){
 try{
@@ -163,5 +194,5 @@ refreshPage(false);
 return "toast://夸克登录成功";
 }catch(e){return "toast://登录失败："+e;}
 }
-var VER="2026.12.18";
-$.exports={VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr};
+var VER="2026.12.18.3";
+$.exports={mkdir,rename,del,move,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr};
