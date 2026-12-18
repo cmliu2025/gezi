@@ -1,4 +1,4 @@
-/* 鸽子网盘 · 在线接口 2026.12.18.3 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0) */
+/* 鸽子网盘 · 在线接口 2026.12.18.4 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0) */
 var W="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ";
 var C={
 quark:{n:"夸克",api:"https://drive-pc.quark.cn",pr:"ucpro",ref:"https://pan.quark.cn/",
@@ -141,9 +141,9 @@ return v;
 }
 function op(k,path,body){keep(k);return req(k,path,"uc_param_str=",body);}
 function mkdir(k,p,n){return op(k,"/1/clouddrive/file",{pdir_fid:p,file_name:n,dir_path:"",dir_init_lock:false});}
-function rename(k,fid,n){return op(k,"/1/clouddrive/file/rename",{fid:fid,file_name:n});}
-function del(k,fids){return op(k,"/1/clouddrive/file/delete",{action_type:2,filelist:fids,exclude_fids:[]});}
-function move(k,fids,to){return op(k,"/1/clouddrive/file/move",{action_type:1,to_pdir_fid:to,filelist:fids,exclude_fids:[]});}
+function gzRename(k,fid,n){return op(k,"/1/clouddrive/file/rename",{fid:fid,file_name:n});}
+function gzDel(k,fids){return op(k,"/1/clouddrive/file/delete",{action_type:2,filelist:fids,exclude_fids:[]});}
+function gzMove(k,fids,to){return op(k,"/1/clouddrive/file/move",{action_type:1,to_pdir_fid:to,filelist:fids,exclude_fids:[]});}
 function waitTask(k,t){
 for(var i=0;i<30;i++){
 java.lang.Thread.sleep(i<5?500:1500);
@@ -194,5 +194,5 @@ refreshPage(false);
 return "toast://夸克登录成功";
 }catch(e){return "toast://登录失败："+e;}
 }
-var VER="2026.12.18.3";
-$.exports={mkdir,rename,del,move,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr};
+var VER="2026.12.18.4";
+$.exports={mkdir,ren:gzRename,rename:gzRename,del:gzDel,mv:gzMove,move:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr};
