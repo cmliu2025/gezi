@@ -1,4 +1,4 @@
-/* 鸽子网盘 · 在线接口 2026.12.24.8 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
+/* 鸽子网盘 · 在线接口 2026.12.24.11 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
 var W="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ";
 var C={
 quark:{n:"夸克",api:"https://drive-pc.quark.cn",pr:"ucpro",ref:"https://pan.quark.cn/",
@@ -121,13 +121,14 @@ function play(o){
 if(o.k=="xunlei")return xlPlay(o);
 var k=o.k,share=!!o.sid;
 if(!isLogin(k))return "toast://请先登录"+C[k].n;
-var cache=storage0.getMyVar("pc",{}),key=k+o.fid+getItem("playMode","转码");
+var pm=getItem("playMode_"+k,getItem("playMode","转码"));
+var cache=storage0.getMyVar("pc",{}),key=k+o.fid+pm;
 if(cache[key]&&Date.now()- cache[key].t<600000)return cache[key].v;
 keep(k);
 var cat=o.cat,tmp=null,url,v;
 var ph={"Referer":C[k].ref,"cookie":ck(k),"User-Agent":MUA};
 try{
-if(cat=="video"&&getItem("playMode","转码")=="转码"){
+if(cat=="video"&&pm=="转码"){
 var f=share?(tmp=saveTmp(o)):o.fid;
 var r=req(k,"/1/clouddrive/file/v2/play","",{fid:f,resolutions:"normal,low,high,super,2k,4k",supports:"fmp4,m3u8"});
 var pl={names:[],urls:[],headers:[]},vh=Object.assign({},ph,{"cookie":ck(k),"User-Agent":"LogStatistic"});
@@ -215,7 +216,6 @@ keep(k);return req(k,"/1/clouddrive/file/recycle/list","uc_param_str=&_page="+pg
 function recRestore(k,rids){
 keep(k);
 var body={select_mode:2,record_list:rids};
-log("recRestore 请求体："+JSON.stringify(body));
 try{
 return req(k,"/1/clouddrive/file/recycle/restore","uc_param_str=",body);
 }catch(e){
@@ -226,7 +226,6 @@ throw new Error((e&&e.message)?e.message:("恢复请求异常，错误码 "+(e&&
 function recRemove(k,rids){
 keep(k);
 var body={select_mode:2,record_list:rids};
-log("recRemove 请求体："+JSON.stringify(body));
 try{
 return req(k,"/1/clouddrive/file/recycle/remove","uc_param_str=",body);
 }catch(e){
@@ -285,7 +284,6 @@ clientVersion:"8.03.0.9067",peerID:"c9b076a446517969dff638cd37fa9ff1",appName:"A
 sdkVersion:"231500",devicesign:"div101."+XL_DID+"612f6cf6d6e9fd1925845ec59285716c",netWorkType:"2G",providerName:"NONE",
 deviceModel:"22021211RC",deviceName:"Xiaomi_22021211Rc",OSVersion:"12",creditkey:"",hl:"zh-CN",mobile:mobile,register:"0"};
 var r=JSON.parse(fetch("https://xluser-ssl.xunlei.com/xluser.core.login/v3/sendsms",{method:"POST",body:JSON.stringify(body)}));
-log("迅雷发验证码返回："+JSON.stringify(r));
 if(r.errorCode=="0"){putMyVar("xl_creditkey",r.creditkey);putMyVar("xl_deviceid",r.deviceid);putMyVar("xl_token",r.token);return true;}
 throw new Error(r.errorDesc||"验证码发送失败");
 }
@@ -295,9 +293,7 @@ clientVersion:"8.03.0.9067",peerID:"c9b076a446517969dff638cd37fa9ff1",appName:"A
 sdkVersion:"231500",devicesign:getMyVar("xl_deviceid"),netWorkType:"2G",providerName:"NONE",deviceModel:"22021211RC",
 deviceName:"Xiaomi_22021211Rc",OSVersion:"12",creditkey:getMyVar("xl_creditkey"),hl:"zh-CN",mobile:mobile,smsCode:code,
 token:getMyVar("xl_token"),register:"0"};
-log("迅雷提交登录请求体："+JSON.stringify(body));
 var r=JSON.parse(fetch("https://xluser-ssl.xunlei.com/xluser.core.login/v3/smslogin",{method:"POST",body:JSON.stringify(body)}));
-log("迅雷登录返回："+JSON.stringify(r));
 if(r.errorCode=="0"){setItem("xl_session",r.sessionID);setItem("xl_uid",r.userID);setItem("xl_mobile",mobile);xlSignin();return true;}
 throw new Error(r.errorDesc||"登录失败");
 }
@@ -308,7 +304,6 @@ sdkVersion:"231500",devicesign:"div101."+XL_DID+"612f6cf6d6e9fd1925845ec59285716
 deviceModel:"22021211RC",deviceName:"Xiaomi_22021211Rc",OSVersion:"12",creditkey:"",hl:"zh-CN",userName:user,
 passWord:pass,verifyKey:"",verifyCode:"",isMd5Pwd:"0"};
 var r=JSON.parse(fetch("https://xluser-ssl.xunlei.com/xluser.core.login/v3/login",{method:"POST",body:JSON.stringify(body)}));
-log("迅雷密码登录返回："+JSON.stringify(r));
 if(r.errorCode=="0"){setItem("xl_session",r.sessionID);setItem("xl_uid",r.userID);setItem("xl_mobile",user);xlSignin();return true;}
 throw new Error(r.errorDesc||"登录失败");
 }
@@ -510,6 +505,15 @@ if(o.sid||o.magnet)xlShanchu([fid]);
 if(r.mime_type&&r.mime_type.includes("video")){
 var names=["原始画质"],urls=[playUrl];
 (r.medias||[]).forEach(it=>{if(it.link){names.push(it.media_name);urls.push(it.link.url);}});
+log("迅雷清晰度列表："+JSON.stringify(names));
+var pm=getItem("playMode_xunlei",getItem("playMode","转码"));
+if(pm=="转码"&&names.length>1){
+var idx=names.findIndex((nm,ni)=>ni>0&&nm&&nm.indexOf("高清")>=0);
+if(idx>0){
+var n0=names.splice(idx,1)[0],u0=urls.splice(idx,1)[0];
+names.unshift(n0);urls.unshift(u0);
+}
+}
 v=JSON.stringify({names:names,urls:urls})+"#isVideo=true#";
 }else if(r.mime_type&&r.mime_type.includes("image")){
 v=playUrl+"#.jpg";
@@ -526,6 +530,6 @@ cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);
 return v;
 }
 
-var VER="2026.12.24.8";
+var VER="2026.12.24.11";
 $.exports={recList,recRestore,recRemove,mkdir,ren:gzRename,del:gzDel,mv:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr,
 xlSendsms,xlSmsLogin,xlPwdLogin,xlListMagnet,xlOpenShare};
