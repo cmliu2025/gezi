@@ -1,4 +1,4 @@
-/* 鸽子网盘 · 在线接口 2026.12.24.6 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
+/* 鸽子网盘 · 在线接口 2026.12.24.7 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
 var W="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ";
 var C={
 quark:{n:"夸克",api:"https://drive-pc.quark.cn",pr:"ucpro",ref:"https://pan.quark.cn/",
@@ -524,6 +524,6 @@ cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);
 return v;
 }
 
-var VER="2026.12.24.6";
+var VER="2026.12.24.7";
 $.exports={recList,recRestore,recRemove,mkdir,ren:gzRename,del:gzDel,mv:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr,
 xlSendsms,xlSmsLogin,xlPwdLogin,xlListMagnet,xlOpenShare};
