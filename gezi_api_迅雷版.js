@@ -1,4 +1,4 @@
-/* 鸽子网盘 · 在线接口 2026.12.24.11 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
+/* 鸽子网盘 · 在线接口 2026.12.24.12 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
 var W="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ";
 var C={
 quark:{n:"夸克",api:"https://drive-pc.quark.cn",pr:"ucpro",ref:"https://pan.quark.cn/",
@@ -167,19 +167,15 @@ return v;
 }
 function op(k,path,body){keep(k);return req(k,path,"uc_param_str=",body);}
 function mkdir(k,p,n){
-if(k=="xunlei")return xlMkdir(p,n);
 return op(k,"/1/clouddrive/file",{pdir_fid:p,file_name:n,dir_path:"",dir_init_lock:false});
 }
 function gzRename(k,fid,n){
-if(k=="xunlei")return xlRename(fid,n);
 return op(k,"/1/clouddrive/file/rename",{fid:fid,file_name:n});
 }
 function gzDel(k,fids){
-if(k=="xunlei")return xlDel(fids);
 return op(k,"/1/clouddrive/file/delete",{action_type:2,filelist:fids,exclude_fids:[]});
 }
 function gzMove(k,fids,to){
-if(k=="xunlei")return xlMove(fids,to);
 return op(k,"/1/clouddrive/file/move",{action_type:1,to_pdir_fid:to,filelist:fids,exclude_fids:[]});
 }
 function waitTask(k,t){
@@ -440,42 +436,7 @@ var r=xlReq2("https://api-pan.xunlei.com/drive/v1/share/restore",body);
 if(r.error_description)throw new Error(r.error_description);
 return fids.length;
 }
-function xlMkdir(pid,name){
-var body={kind:"drive#folder",parent_id:pid=="0"?"":pid,name:name};
-var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files",body);
-if(r.error_description)throw new Error(r.error_description);
-return r;
-}
-function xlRename(fid,name){
-var body={name:name};
-log("xlRename 请求：fid="+fid+" body="+JSON.stringify(body));
-try{
-var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files/"+fid,body,null,"PATCH");
-log("xlRename 返回："+JSON.stringify(r));
-if(r&&r.error_description)throw new Error(r.error_description);
-return r;
-}catch(e){
-log("xlRename 异常："+(e&&e.stack?e.stack:String(e)));
-throw new Error((e&&e.message)?e.message:"重命名请求异常");
-}
-}
-function xlDel(fids){xlShanchu(fids);}
-function xlShanchu(fids){
-var body={ids:fids,space:""};
-log("xlShanchu 请求：body="+JSON.stringify(body));
-try{
-var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files:batchDelete",body);
-log("xlShanchu 返回："+JSON.stringify(r));
-if(r&&r.error_description)throw new Error(r.error_description);
-}catch(e){
-log("xlShanchu 异常："+(e&&e.stack?e.stack:String(e)));
-throw new Error((e&&e.message)?e.message:"删除请求异常");
-}
-}
-function xlMove(fids,to){
-var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files:batchMove",{to:{parent_id:to=="0"?"":to},ids:fids});
-if(r&&r.error_description)throw new Error(r.error_description);
-}
+
 function xlPlay(o){
 if(!xlIsLogin())return "toast://请先登录迅雷";
 var cache=storage0.getMyVar("pc",{}),key="xunlei"+(o.fid||(o.magnet+o.file_index));
@@ -530,6 +491,6 @@ cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);
 return v;
 }
 
-var VER="2026.12.24.11";
+var VER="2026.12.24.12";
 $.exports={recList,recRestore,recRemove,mkdir,ren:gzRename,del:gzDel,mv:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr,
 xlSendsms,xlSmsLogin,xlPwdLogin,xlListMagnet,xlOpenShare};
