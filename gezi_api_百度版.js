@@ -103,7 +103,7 @@ if(k !="uc"||/stoken|提取码|过期|不存在|取消/.test(e.message))throw e;
 return req(k,"/1/clouddrive/share/sharepage/v2/detail",q,{pwd_id:sid,stoken:st,pdir_fid:fid,force:"0",_page:pg,_size:50,_fetch_share:"1",_fetch_total:"1",_sort:"file_type:asc,"+sort});
 }
 }
-/* 获取夸克/UC 分享的 stoken（提取码校验），sid=pwd_id，pwd=提取码 */
+/* 获取夸克/UC 分享的 stoken（提取码校验） */
 function stoken(k,sid,pwd){
 var d=req(k,"/1/clouddrive/share/sharepage/token","",{pwd_id:sid,passcode:pwd||""});
 if(!d||!d.stoken)throw new Error("提取码错误或分享已失效");
@@ -176,23 +176,19 @@ return "toast://"+e.message;
 if(cat !="image"&&!tmp){cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);}
 return v;
 }
-/* 删除盘内临时转存文件（播放/下载取完直链后清理），和 gzDel 等价，单独命名便于语义区分 */
+/* 删除盘内临时转存文件 */
 function delTmp(k,fid){try{gzDel(k,[fid]);}catch(e){log(C[k].n+"清理临时转存文件失败："+e.message);}}
 function op(k,path,body){keep(k);return req(k,path,"uc_param_str=",body);}
 function mkdir(k,p,n){
-if(k=="baidu")return bdMkdir(p,n);
 return op(k,"/1/clouddrive/file",{pdir_fid:p,file_name:n,dir_path:"",dir_init_lock:false});
 }
 function gzRename(k,fid,n){
-if(k=="baidu")return bdRename(fid,n);
 return op(k,"/1/clouddrive/file/rename",{fid:fid,file_name:n});
 }
 function gzDel(k,fids){
-if(k=="baidu")return bdDelBatch(fids);
 return op(k,"/1/clouddrive/file/delete",{action_type:2,filelist:fids,exclude_fids:[]});
 }
 function gzMove(k,fids,to){
-if(k=="baidu")return bdMove(fids,to);
 return op(k,"/1/clouddrive/file/move",{action_type:1,to_pdir_fid:to,filelist:fids,exclude_fids:[]});
 }
 function waitTask(k,t){
@@ -224,11 +220,9 @@ return items.length;
 }
 function recList(k,pg){
 if(k=="xunlei")return [];
-if(k=="baidu")return bdRecList(pg);
 keep(k);return req(k,"/1/clouddrive/file/recycle/list","uc_param_str=&_page="+pg+"&_size=50").list||[];
 }
 function recRestore(k,rids){
-if(k=="baidu")return bdRecRestore(rids);
 keep(k);
 var body={select_mode:2,record_list:rids};
 try{
@@ -239,7 +233,6 @@ throw new Error((e&&e.message)?e.message:("恢复请求异常，错误码 "+(e&&
 }
 }
 function recRemove(k,rids){
-if(k=="baidu")return bdRecRemove(rids);
 keep(k);
 var body={select_mode:2,record_list:rids};
 try{
@@ -457,7 +450,7 @@ if(r.error_description)throw new Error(r.error_description);
 return fids.length;
 }
 
-/* 删除迅雷临时文件（磁力点播/盘外分享文件取完直链后清理，避免堆积在"我的迅雷"根目录） */
+/* 删除迅雷临时文件（磁力点播/盘外分享文件取完直链后清理） */
 function xlShanchu(fids){
 try{
 var h={"User-Agent":"Android","x-device-id":XL_DID,"authorization":getItem("xl_auth",""),"x-captcha-token":getMyVar("xl_captcha","")};
@@ -535,25 +528,18 @@ function bdCap(){
 var v=getMyVar("cap_baidu","");
 if(v)return v;
 try{
-var r=bget("https://pan.baidu.com/api/quota?checkexpire=1&checkfree=1");
+var r=bget("https://pan.baidu.com/api/list?clienttype=0&app_id=250528&web=1&order=time&desc=null&dir="+encodeURIComponent("/")+"&num=1&page=1&limit=1");
 if(r.errno!==0)throw new Error("errno "+r.errno);
-v=fmt(Number(r.used||0))+" / "+fmt(Number(r.total||0));
+v="已登录";
 putMyVar("cap_baidu",v);
-}catch(e){v=/-6|\-9|expire/i.test(String(e.message))?"登录已过期":"容量获取失败";}
+}catch(e){v="登录已过期";}
 return v;
 }
-/* 盘内文件列表（dir 为空或 "0" 时表示根目录，和夸克/UC/迅雷的 fid="0" 约定保持一致） */
+/* 盘内文件列表 */
 function bdListSelf(dir){
-bdKeep();
-var p=(!dir||dir=="0")?"/":dir;
-var r=bget("https://pan.baidu.com/api/list?clienttype=0&app_id=250528&web=1&order=name&desc=0&dir="+encodeURIComponent(p)+"&num=200&page=1");
+var r=bget("https://pan.baidu.com/api/list?dir="+encodeURIComponent(dir));
 if(r.errno!==0)throw new Error("errno "+r.errno);
-return (r.list||[]).map(bdNorm);
-}
-/* 统一字段：和夸克/UC/迅雷的 list 项对齐，方便上层子页面用同一套渲染逻辑 */
-function bdNorm(f){
-return{fid:f.path,file_name:f.server_filename,size:Number(f.size||0),updated_at:f.server_mtime?String(f.server_mtime)+"000":"",
-dir:f.isdir==1,obj_category:catOf(f.server_filename),share_fid_token:"",fs_id:f.fs_id,path:f.path};
+return r.list||[];
 }
 /* 分享链接解析：拿到第一页信息 + jsToken/bdstoken/uk/shareid/randsk，供盘外列表与播放使用 */
 function parseShare(url){
@@ -577,55 +563,20 @@ isdir:fileList[0].isdir,fsId:fileList[0].fs_id,path:fileList[0].path,fileList:fi
 function bdListShare(uk,shareid,randsk,dir){
 var r=bget("https://pan.baidu.com/share/list?uk="+uk+"&shareid="+shareid+"&dir="+encodeURIComponent(dir),{"Cookie":"BDCLND="+randsk,"User-Agent":PC_UA_B});
 if(r.errno!==0)throw new Error("errno "+(r.errno!=null?r.errno:"?"));
-return (r.list||[]).map(bdNorm);
+return r.list||[];
 }
-/* 转存分享文件到网盘指定目录（to 为空则用用户设置的转存目录，默认 /我的资源/）；
-   items 不传时自动递归遍历整个分享目录，支持"全部转存" */
-function bdSaveShare(uk,shareid,randsk,to,items){
-var dest=to||getItem("saveDir_baidu","/我的资源/");
-var fsids;
-if(items&&items.length)fsids=items.map(x=>x.fs_id);
-else{
-fsids=[];
-var stack=[""];
-while(stack.length){
-var d=stack.shift();
-var l=bdListShare(uk,shareid,randsk,d);
-l.forEach(f=>{if(f.dir)stack.push(f.path);else fsids.push(f.fs_id);});
-}
-}
-if(!fsids.length)throw new Error("分享里没有文件");
+/* 转存分享文件到自己网盘的「/我的资源/」目录 */
+function bdSaveShare(uk,shareid,fsId,randsk){
 var r=bpost("https://pan.baidu.com/share/transfer",
-"shareid="+shareid+"&from="+uk+"&ondup=newcopy&path="+encodeURIComponent(dest)+"&fsidlist=["+fsids.join(",")+"]",
+"from="+uk+"&shareid="+shareid+"&ondup=newcopy&path="+encodeURIComponent("/我的资源/")+"&fsidlist=["+fsId+"]",
 {"User-Agent":"Android","Referer":"https://pan.baidu.com","Cookie":bck()+"; BDCLND="+randsk});
 if(r.errno!=="0"&&r.errno!==0)throw new Error(r.show_msg||("errno "+r.errno));
-return fsids.length;
-}
-/* 删除（文件/文件夹统一走此接口，移到网盘自带回收站） */
-function bdDel(path){
-var r=bpost("https://pan.baidu.com/api/filemanager?opera=delete&async=2&clienttype=1",'filelist=["'+encodeURIComponent(path)+'"]');
-if(r.errno!=="0"&&r.errno!==0)throw new Error("errno "+r.errno);
-}
-/* 批量删除 */
-function bdDelBatch(paths){
-var r=bpost("https://pan.baidu.com/api/filemanager?opera=delete&async=2&clienttype=1",
-'filelist=['+paths.map(p=>'"'+encodeURIComponent(p)+'"').join(",")+']');
-if(r.errno!=="0"&&r.errno!==0)throw new Error("errno "+r.errno);
-}
-/* 移动（剪切粘贴）：to 为目标目录绝对路径 */
-function bdMove(paths,to){
-var list=paths.map(p=>({path:p,dest:to,newname:p.split("/").pop()}));
-var r=bpost("https://pan.baidu.com/api/filemanager?opera=move&async=2&clienttype=1",
-"filelist="+encodeURIComponent(JSON.stringify(list)));
-if(r.errno!=="0"&&r.errno!==0)throw new Error("errno "+r.errno);
-}
-/* 新建文件夹：dir 为父目录绝对路径，n 为新文件夹名 */
-function bdMkdir(dir,n){
-var p=(dir=="/"?"":dir)+"/"+n;
-var r=bpost("https://pan.baidu.com/api/create?clienttype=1",
-"path="+encodeURIComponent(p)+"&isdir=1&block_list=[]");
-if(r.errno!=="0"&&r.errno!==0)throw new Error(r.show_msg||("errno "+r.errno));
 return r;
+}
+/* 删除 */
+function bdDel(path){
+var r=bpost("https://pan.baidu.com/api/filemanager?opera=delete&clienttype=1",'filelist=["'+encodeURIComponent(path)+'"]');
+if(r.errno!=="0"&&r.errno!==0)throw new Error("errno "+r.errno);
 }
 /* 重命名：提交后轮询 taskquery 确认真正完成（网盘版的稳妥写法） */
 function bdRename(path,newname){
@@ -635,22 +586,6 @@ var taskid=r.taskid;
 if(!taskid)throw new Error("未取到任务号");
 var r2=bpost("https://pan.baidu.com/api/taskquery?taskid="+taskid+"&clienttype=1","");
 if(r2.errno!=="0"&&r2.errno!==0)throw new Error("errno "+r2.errno);
-}
-/* 回收站列表 */
-function bdRecList(pg){
-var r=bget("https://pan.baidu.com/api/recycle/list?clienttype=0&app_id=250528&web=1&num=200&page="+pg);
-if(r.errno!==0)throw new Error("errno "+r.errno);
-return (r.list||[]).map(f=>Object.assign(bdNorm(f),{fs_id:f.fs_id}));
-}
-/* 回收站还原 */
-function bdRecRestore(fsIds){
-var r=bpost("https://pan.baidu.com/api/recycle/restore?clienttype=1","fsidlist=["+fsIds.join(",")+"]&async=2");
-if(r.errno!=="0"&&r.errno!==0)throw new Error("errno "+r.errno);
-}
-/* 回收站彻底删除 */
-function bdRecRemove(fsIds){
-var r=bpost("https://pan.baidu.com/api/recycle/delete?clienttype=1","fidlist=["+fsIds.join(",")+"]&async=2");
-if(r.errno!=="0"&&r.errno!==0)throw new Error("errno "+r.errno);
 }
 /* 文件大小格式化 */
 function fmtSize(size){
@@ -668,110 +603,52 @@ if("jpg|png|jpeg|gif|svg|raw|bmp|tiff|webp|ico|heic".split("|").indexOf(ext)>=0)
 if("mp3|flac|ogg|m4a|wav|opus|aac|wma|alac|ape".split("|").indexOf(ext)>=0)return "audio";
 return "doc";
 }
-/* 播放/下载取直链：盘内走 mediainfo(视频)/locatedownload(其它)；盘外(分享)先转存到网盘指定目录临时文件再走盘内同款接口，取完直链后删除临时文件。
-   视频同时支持"转码/原画"设置项（与夸克/UC/迅雷共用 playMode），转码走 mediainfo 多码率列表，原画走 locatedownload 直链 */
+/* 播放/下载取直链：盘内走 mediainfo(视频)/locatedownload(其它)；盘外(分享)先转存到网盘根目录临时文件再走盘内同款接口，取完直链后删除临时文件 */
 function bdPlay(o){
 if(!bdIsLogin())return "toast://请先登录百度网盘";
-var pm=getItem("playMode","转码");
-var cache=storage0.getMyVar("pc",{}),key="baidu"+(o.path||o.fsId)+pm;
+var cache=storage0.getMyVar("pc",{}),key="baidu"+(o.path||o.fsId);
 if(cache[key]&&Date.now()-cache[key].t<600000)return cache[key].v;
 var path=o.path,tmpPath=null,v;
 try{
 if(o.share){
-/* 盘外：转存到网盘指定目录（默认 /我的资源/，可在首页"更多"里自定义），再按该路径走盘内同款取链接口 */
-var dest=getItem("saveDir_baidu","/我的资源/");
-tmpPath=(dest=="/"?"":dest)+"/"+o.name;
+/* 盘外：按原网盘版逻辑，固定转存到 /我的资源/{文件名} 这个路径，再按该路径走盘内同款取链接口 */
+tmpPath="/我的资源/"+o.name;
 var r=bpost("https://pan.baidu.com/share/transfer",
-"shareid="+o.shareid+"&from="+o.uk+"&ondup=newcopy&path="+encodeURIComponent(dest)+"&fsidlist=["+o.fsId+"]",
+"from="+o.uk+"&shareid="+o.shareid+"&ondup=newcopy&path="+encodeURIComponent("/我的资源/")+"&fsidlist=["+o.fsId+"]",
 {"User-Agent":"Android","Referer":"https://pan.baidu.com","Cookie":bck()+"; BDCLND="+o.randsk});
 if(r.errno!=="0"&&r.errno!==0)throw new Error(r.show_msg||("errno "+r.errno));
 path=tmpPath;
 }
 var cat=o.cat||catOf(o.name);
-if(cat=="video"&&pm=="转码"){
+if(cat=="video"){
 var bdtvm=fetch("https://pan.baidu.com/api/mediainfo?type=M3U8_FLV_264_480&path="+encodeURIComponent(path)+"&clienttype=80&origin=dlna",
 {headers:{"Cookie":bck(),"User-Agent":TV_UA_B},method:"GET"});
-var infoList=(JSON.parse(bdtvm).info||[]);
-var pl={names:[],urls:[],headers:[]};
-infoList.forEach(it=>{if(it.dlink){pl.names.push(it.quality||"转码");pl.urls.push(it.dlink+"#isVideo=true#");pl.headers.push({"User-Agent":TV_UA_B});}});
-if(!pl.urls.length){
-var url2b=fetch("https://d.pcs.baidu.com/rest/2.0/pcs/file?app_id=250528&method=locatedownload&path="+encodeURIComponent(path)+"&clienttype=17&version=2.2.91.136&use=1",
-{headers:{"Cookie":bck(),"User-Agent":DL_UA_B},method:"GET"});
-pl.names=["原画"];pl.urls=[JSON.parse(url2b).urls[0].url+"#isVideo=true#"];pl.headers=[{"User-Agent":DL_UA_B}];
-}
-v=JSON.stringify(pl);
-}else if(cat=="video"){
-var bdtvi0=fetch("https://d.pcs.baidu.com/rest/2.0/pcs/file?app_id=250528&method=locatedownload&path="+encodeURIComponent(path)+"&clienttype=17&version=2.2.91.136&use=1",
-{headers:{"Cookie":bck(),"User-Agent":DL_UA_B},method:"GET"});
-var restvi0=JSON.parse(bdtvi0).urls[0].url;
-v=JSON.stringify({names:["原画"],urls:[restvi0+"#isVideo=true#"],headers:[{"User-Agent":DL_UA_B}]});
+var restvm=JSON.parse(bdtvm).info.dlink;
+var url2=fetch(restvm,{headers:{"User-Agent":TV_UA_B,"Range":"bytes=0-0"},method:"GET",onlyHeaders:true});
+var realUrl=JSON.parse(url2).url;
+var u=startProxyServer($.toString(()=>{
+var url=base64Decode(MY_PARAMS.url);
+return JSON.stringify({statusCode:302,headers:{"Location":url}});
+}));
+v=JSON.stringify({urls:[u+"?url="+base64Encode(realUrl)+"#isVideo=true##fastPlayMode##threads=10#"],headers:[{"User-Agent":TV_UA_B}]});
 }else{
 var bdtvi=fetch("https://d.pcs.baidu.com/rest/2.0/pcs/file?app_id=250528&method=locatedownload&path="+encodeURIComponent(path)+"&clienttype=17&version=2.2.91.136&use=1",
 {headers:{"Cookie":bck(),"User-Agent":DL_UA_B},method:"GET"});
 var restvi=JSON.parse(bdtvi).urls[0].url;
-if(cat=="audio")v=JSON.stringify({names:["音频"],urls:[restvi+"#isMusic=true#"],headers:[{"User-Agent":DL_UA_B}]});
-else if(cat=="image")v=$(restvi,{"User-Agent":DL_UA_B,"Cookie":bck()}).image();
-else v="download://"+restvi+";{User-Agent@"+DL_UA_B+"&&Cookie@"+bck().replace(/;/g,"；；")+"}";
+if(cat=="audio")v=JSON.stringify({urls:[restvi+"#isMusic=true#"]});
+else if(cat=="image")v=restvi+"#.jpg";
+else v="download://"+restvi;
 }
 }catch(e){
-if(/-6|未登录|登录已过期/i.test(String(e.message)))return "toast://百度登录已过期，请重新登录";
 return "toast://"+e.message;
 }finally{
-if(tmpPath){try{bdDel(tmpPath);}catch(e2){log("临时转存文件清理失败："+tmpPath+" "+e2);}}
+if(tmpPath){try{bdDel(tmpPath);}catch(e){}}
 }
-if(cat!="image"&&!tmpPath){cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);}
+if(!tmpPath){cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);}
 return v;
 }
-/* 百度扫码登录：整理进 api.js，和夸克 qr() 风格统一 */
-function bdQr(){
-try{
-function genUUID(){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{var r=Math.random()*16|0,v=c=="x"?r:(r&3|8);return v.toString(16);});}
-function getjson(data){var si=data.indexOf("(")+1,ei=data.lastIndexOf(")");if(si>0&&ei>0){var js=data.substring(si,ei).replace(/&quot;/g,'"').replace(/'/g,'"');return JSON.parse(js);}}
-var ljurl="https://passport.baidu.com/v2/api/getqrcode",usurl="https://passport.baidu.com/channel/unicast";
-var sturl="https://passport.baidu.com/v3/login/main/qrbdusslogin",sturl1="https://passport.baidu.com/v3/login/api/auth/?return_type=5&tpl=netdisk&u=https://pan.baidu.com/disk/home";
-var requestId=genUUID(),t3=String(Date.now()),t1=String(Math.floor(Date.now()/1000));
-var headers={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64; ) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.61 Chrome/126.0.6478.61 Not/A)Brand/8  Safari/537.36",
-"Referer":"https://pan.baidu.com/","Accept-Language":"zh-CN,zh;q=0.9"};
-var ljparams={lp:"pc",qrloginfrom:"pc",gid:requestId,callback:"tangram_guid_"+t3,apiver:"v3",tt:t3,tpl:"netdisk",logPage:"traceId:pc_loginv5_"+t1+",logPage:loginv5",_:t3};
-var qrdata=getjson(fetch(buildUrl(ljurl,ljparams),{headers:headers}));
-var qrurl=qrdata.imgurl,channelId=qrdata.sign;
-createQRCode("https://"+qrurl,false);
-var bduss="",ec=0;
-for(var i=0;i<30&&!bduss;i++){
-java.lang.Thread.sleep(2000);
-try{
-var usparams={channel_id:channelId,gid:requestId,tpl:"netdisk",_sdkFrom:"1",callback:"tangram_guid_"+t3,apiver:"v3",tt:t3,_:t3};
-var usdata=getjson(fetch(buildUrl(usurl,usparams),{headers:headers}));
-if(usdata.channel_v){var bddata=JSON.parse(usdata.channel_v);if(bddata.v){bduss=bddata.v;break;}}
-}catch(e){if(++ec>=5)return "toast://查询扫码状态出错";}
-}
-if(!bduss)return "toast://扫码超时";
-var stparams={v:t3,bduss:bduss,u:"https://pan.baidu.com/disk/main%23/index?category%3Dall",loginVersion:"v5",qrcode:"1",tpl:"netdisk",maskId:"",fileId:"",apiver:"v3",tt:t3,traceid:"",time:t1,alg:"v3",elapsed:"1",callback:"bd__cbs__tro4ll"};
-var stdata=getjson(fetch(buildUrl(sturl,stparams),{headers:headers}));
-if(!stdata.data||!stdata.data.session)return "toast://登录失败";
-var cdata=stdata.data.session,stoken1=cdata.stoken,ptoken=cdata.ptoken,ubi=encodeURIComponent(cdata.ubi);
-var cookies={newlogin:"1",UBI:ubi,STOKEN:stoken1,BDUSS:cdata.bduss,PTOKEN:ptoken,BDUSS_BFESS:cdata.bduss,STOKEN_BFESS:stoken1,PTOKEN_BFESS:ptoken,UBI_BFESS:ubi};
-headers.Cookie=Object.keys(cookies).map(k=>k+"="+cookies[k]).join(";");
-var data=fetch(sturl1,{headers:headers,onlyHeaders:true,redirect:false});
-var lur=JSON.parse(data).headers.location[0];
-var ldata=fetch(lur,{headers:headers,onlyHeaders:true,redirect:false});
-var ckArr=JSON.parse(ldata).headers["set-cookie"];
-var stokenCookie=ckArr.find(c=>c.toLowerCase().includes("stoken"));
-stokenCookie=stokenCookie.split(";")[0].split("=")[1];
-setItem("baidu_cookie","BDUSS="+cdata.bduss+";STOKEN="+stokenCookie+";");
-refreshPage(false);
-return "toast://百度登录成功";
-}catch(e){return "toast://登录失败："+e;}
-}
-/* 百度 cookie 自动续期：STOKEN/BDUSS 在最近一次校验超过 1 小时后，顺带触发一次校验请求以刷新服务端会话时效 */
-function bdKeep(){
-if(Date.now()-parseInt(getItem("ckt_baidu","0"))<3600000)return;
-setItem("ckt_baidu",String(Date.now()));
-try{bget("https://pan.baidu.com/api/quota?checkexpire=1&checkfree=1");}catch(e){}
-}
 
-var VER="2026.12.24.17";
+var VER="2026.12.24.16";
 $.exports={recList,recRestore,recRemove,mkdir,ren:gzRename,del:gzDel,mv:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr,
 xlSendsms,xlSmsLogin,xlPwdLogin,xlListMagnet,xlOpenShare,
-bdIsLogin,bdLogout,bdCheck,bdCap,bck,bdListSelf,parseShare,bdListShare,bdSaveShare,bdDel,bdDelBatch,bdMove,bdMkdir,bdRename,bdRecList,bdRecRestore,bdRecRemove,
-fmtSize,getExt,catOf,bdPlay,bdQr,bdKeep};
+bdIsLogin,bdLogout,bdCheck,bdCap,bck,bdListSelf,parseShare,bdListShare,bdSaveShare,bdDel,bdRename,fmtSize,getExt,catOf,bdPlay};
