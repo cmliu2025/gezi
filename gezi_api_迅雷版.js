@@ -338,10 +338,12 @@ var v=getMyVar("cap_xunlei","");
 if(v)return v;
 try{
 var r=xlReq1("https://api-pan.xunlei.com/drive/v1/about?with_quotas=CREATE_OFFLINE_TASK_LIMIT");
+log("xlCap 返回："+JSON.stringify(r));
 if(r.error_description)throw new Error(r.error_description);
 v=fmt(Number(r.quota.usage))+" / "+fmt(Number(r.quota.limit));
+putMyVar("cap_xunlei",v);
 }catch(e){v=/认证|登录/i.test(e.message)?"登录已过期":"容量获取失败";}
-putMyVar("cap_xunlei",v);return v;
+return v;
 }
 function xlYunbo(name,url,fileIndex){
 var body={kind:"drive#file",name:name,upload_type:"UPLOAD_TYPE_URL",url:{url:url,files:[fileIndex]},parent_id:""};
