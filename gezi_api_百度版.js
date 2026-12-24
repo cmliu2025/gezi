@@ -769,7 +769,7 @@ setItem("ckt_baidu",String(Date.now()));
 try{bget("https://pan.baidu.com/api/quota?checkexpire=1&checkfree=1");}catch(e){}
 }
 
-var VER="2026.12.24.15";
+var VER="2026.12.24.16";
 $.exports={recList,recRestore,recRemove,mkdir,ren:gzRename,del:gzDel,mv:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr,
 xlSendsms,xlSmsLogin,xlPwdLogin,xlListMagnet,xlOpenShare,
 bdIsLogin,bdLogout,bdCheck,bdCap,bck,bdListSelf,parseShare,bdListShare,bdSaveShare,bdDel,bdDelBatch,bdMove,bdMkdir,bdRename,bdRecList,bdRecRestore,bdRecRemove,
