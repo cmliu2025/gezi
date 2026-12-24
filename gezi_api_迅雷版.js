@@ -264,6 +264,7 @@ clientVersion:"8.03.0.9067",peerID:"c9b076a446517969dff638cd37fa9ff1",appName:"A
 sdkVersion:"231500",devicesign:"div101."+XL_DID+"612f6cf6d6e9fd1925845ec59285716c",netWorkType:"2G",providerName:"NONE",
 deviceModel:"22021211RC",deviceName:"Xiaomi_22021211Rc",OSVersion:"12",creditkey:"",hl:"zh-CN",mobile:mobile,register:"0"};
 var r=JSON.parse(fetch("https://xluser-ssl.xunlei.com/xluser.core.login/v3/sendsms",{method:"POST",body:JSON.stringify(body)}));
+log("迅雷发验证码返回："+JSON.stringify(r));
 if(r.errorCode=="0"){putMyVar("xl_creditkey",r.creditkey);putMyVar("xl_deviceid",r.deviceid);putMyVar("xl_token",r.token);return true;}
 throw new Error(r.errorDesc||"验证码发送失败");
 }
@@ -273,7 +274,9 @@ clientVersion:"8.03.0.9067",peerID:"c9b076a446517969dff638cd37fa9ff1",appName:"A
 sdkVersion:"231500",devicesign:getMyVar("xl_deviceid"),netWorkType:"2G",providerName:"NONE",deviceModel:"22021211RC",
 deviceName:"Xiaomi_22021211Rc",OSVersion:"12",creditkey:getMyVar("xl_creditkey"),hl:"zh-CN",mobile:mobile,smsCode:code,
 token:getMyVar("xl_token"),register:"0"};
+log("迅雷提交登录请求体："+JSON.stringify(body));
 var r=JSON.parse(fetch("https://xluser-ssl.xunlei.com/xluser.core.login/v3/smslogin",{method:"POST",body:JSON.stringify(body)}));
+log("迅雷登录返回："+JSON.stringify(r));
 if(r.errorCode=="0"){setItem("xl_session",r.sessionID);setItem("xl_uid",r.userID);setItem("xl_mobile",mobile);xlSignin();return true;}
 throw new Error(r.errorDesc||"登录失败");
 }
@@ -284,6 +287,7 @@ sdkVersion:"231500",devicesign:"div101."+XL_DID+"612f6cf6d6e9fd1925845ec59285716
 deviceModel:"22021211RC",deviceName:"Xiaomi_22021211Rc",OSVersion:"12",creditkey:"",hl:"zh-CN",userName:user,
 passWord:pass,verifyKey:"",verifyCode:"",isMd5Pwd:"0"};
 var r=JSON.parse(fetch("https://xluser-ssl.xunlei.com/xluser.core.login/v3/login",{method:"POST",body:JSON.stringify(body)}));
+log("迅雷密码登录返回："+JSON.stringify(r));
 if(r.errorCode=="0"){setItem("xl_session",r.sessionID);setItem("xl_uid",r.userID);setItem("xl_mobile",user);xlSignin();return true;}
 throw new Error(r.errorDesc||"登录失败");
 }
@@ -300,7 +304,7 @@ setItem("xl_auth",r.token_type+" "+r.access_token);setItem("xl_uid",r.user_id);
 function xlCaptcha(){
 var body={action:"GET:/drive/v1/privilege/USER_SECURITY_TOKEN",captcha_token:"",client_id:XL_CID,device_id:XL_DID,
 meta:{captcha_sign:"1.1d8c2a783601e45277b3b65177958324",user_id:getItem("xl_uid"),package_name:"com.xunlei.downloadprovider",
-client_version:"8.03.0.9067",timestamp:String(Date.now())},redirect_uri:"xlaccsdk01://xunlei.com/callback?state=harbor"};
+client_version:"8.03.0.9067",timestamp:"1745507049260"},redirect_uri:"xlaccsdk01://xunlei.com/callback?state=harbor"};
 var r=JSON.parse(fetch("https://xluser-ssl.xunlei.com/v1/shield/captcha/init?client_id="+XL_CID,{method:"POST",body:JSON.stringify(body)}));
 putMyVar("xl_captcha",r.captcha_token);
 }
@@ -332,7 +336,7 @@ try{
 var h1={"User-Agent":"Android","x-device-id":"99d8a3167df79d0f40fcdc8623ed3266"};
 var body1={action:"POST:/activity/v1/reward",captcha_token:"",client_id:XL_CID,device_id:"99d8a3167df79d0f40fcdc8623ed3266",
 meta:{captcha_sign:"1.e2e60e5abbf66f6b21cd7855f13d70ad",user_id:getItem("xl_uid"),package_name:"com.xunlei.downloadprovider",
-client_version:"7.49.0.8129",timestamp:String(Date.now())},redirect_uri:"xlaccsdk01://xunlei.com/callback?state=harbor"};
+client_version:"7.49.0.8129",timestamp:"1746004601455"},redirect_uri:"xlaccsdk01://xunlei.com/callback?state=harbor"};
 var r1=JSON.parse(fetch("https://xluser-ssl.xunlei.com/v1/shield/captcha/init?client_id="+XL_CID,{method:"POST",body:JSON.stringify(body1)}));
 var h2={"User-Agent":"Android","x-device-id":"99d8a3167df79d0f40fcdc8623ed3266","authorization":getItem("xl_auth",""),"x-captcha-token":r1.captcha_token};
 var body2={activity_id:"VMscyjVu-cpUNfirqXGW4wfa00",reward_count:1,params:{urck:"99d8a3167df79d0f40fcdc8623ed3266"}};
