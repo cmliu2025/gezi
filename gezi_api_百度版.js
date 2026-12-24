@@ -13,6 +13,7 @@ if(k=="xunlei")return xlIsLogin();
 if(k=="baidu")return bdIsLogin();
 return ck(k).length>20;
 }
+function ck(k){return getItem("ck_"+k,"");}
 function setCk(k,v){setItem("ck_"+k,String(v||"").replace(/\s*;\s*/g,"; ").trim());setItem("ckt_"+k,"0");clearMyVar("cap_"+k);}
 function logout(k){
 if(k=="xunlei")return xlLogout();
@@ -769,7 +770,7 @@ setItem("ckt_baidu",String(Date.now()));
 try{bget("https://pan.baidu.com/api/quota?checkexpire=1&checkfree=1");}catch(e){}
 }
 
-var VER="2026.12.24.16";
+var VER="2026.12.24.17";
 $.exports={recList,recRestore,recRemove,mkdir,ren:gzRename,del:gzDel,mv:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr,
 xlSendsms,xlSmsLogin,xlPwdLogin,xlListMagnet,xlOpenShare,
 bdIsLogin,bdLogout,bdCheck,bdCap,bck,bdListSelf,parseShare,bdListShare,bdSaveShare,bdDel,bdDelBatch,bdMove,bdMkdir,bdRename,bdRecList,bdRecRestore,bdRecRemove,
