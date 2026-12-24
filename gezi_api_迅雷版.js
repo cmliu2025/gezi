@@ -121,7 +121,7 @@ function play(o){
 if(o.k=="xunlei")return xlPlay(o);
 var k=o.k,share=!!o.sid;
 if(!isLogin(k))return "toast://请先登录"+C[k].n;
-var pm=getItem("playMode_"+k,getItem("playMode","转码"));
+var pm=getItem("playMode","转码");
 var cache=storage0.getMyVar("pc",{}),key=k+o.fid+pm;
 if(cache[key]&&Date.now()- cache[key].t<600000)return cache[key].v;
 keep(k);
@@ -466,15 +466,6 @@ if(o.sid||o.magnet)xlShanchu([fid]);
 if(r.mime_type&&r.mime_type.includes("video")){
 var names=["原始画质"],urls=[playUrl];
 (r.medias||[]).forEach(it=>{if(it.link){names.push(it.media_name);urls.push(it.link.url);}});
-log("迅雷清晰度列表："+JSON.stringify(names));
-var pm=getItem("playMode_xunlei",getItem("playMode","转码"));
-if(pm=="转码"&&names.length>1){
-var idx=names.findIndex((nm,ni)=>ni>0&&nm&&nm.indexOf("高清")>=0);
-if(idx>0){
-var n0=names.splice(idx,1)[0],u0=urls.splice(idx,1)[0];
-names.unshift(n0);urls.unshift(u0);
-}
-}
 v=JSON.stringify({names:names,urls:urls})+"#isVideo=true#";
 }else if(r.mime_type&&r.mime_type.includes("image")){
 v=playUrl+"#.jpg";
