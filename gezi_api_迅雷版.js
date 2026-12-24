@@ -1,4 +1,4 @@
-/* 鸽子网盘 · 在线接口 2026.12.24.5 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
+/* 鸽子网盘 · 在线接口 2026.12.24.6 | 致谢：Quark.简 (@LoyDgIk)、GeZi-downloader (AGPL-3.0)、迅雷海阔规则 zhao */
 var W="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ";
 var C={
 quark:{n:"夸克",api:"https://drive-pc.quark.cn",pr:"ucpro",ref:"https://pan.quark.cn/",
@@ -213,14 +213,26 @@ if(k=="xunlei")return [];
 keep(k);return req(k,"/1/clouddrive/file/recycle/list","uc_param_str=&_page="+pg+"&_size=50").list||[];
 }
 function recRestore(k,rids){
+keep(k);
 var body={select_mode:2,record_list:rids};
 log("recRestore 请求体："+JSON.stringify(body));
+try{
 return req(k,"/1/clouddrive/file/recycle/restore","uc_param_str=",body);
+}catch(e){
+log("recRestore 异常详情："+(e&&e.stack?e.stack:String(e))+" | code="+(e&&e.code));
+throw new Error((e&&e.message)?e.message:("恢复请求异常，错误码 "+(e&&e.code!=null?e.code:"未知")));
+}
 }
 function recRemove(k,rids){
+keep(k);
 var body={select_mode:2,record_list:rids};
 log("recRemove 请求体："+JSON.stringify(body));
+try{
 return req(k,"/1/clouddrive/file/recycle/remove","uc_param_str=",body);
+}catch(e){
+log("recRemove 异常详情："+(e&&e.stack?e.stack:String(e))+" | code="+(e&&e.code));
+throw new Error((e&&e.message)?e.message:("删除请求异常，错误码 "+(e&&e.code!=null?e.code:"未知")));
+}
 }
 function uuid(){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{var r=Math.random()* 16|0;return(c=="x"?r:(r&3|8)).toString(16);});}
 function qr(){
@@ -258,9 +270,10 @@ if(h.error_description=="帐号认证失败，请重新登录"){xlSignin();h=JSO
 if(h.error_description=="验证码无效"){xlCaptcha();h=JSON.parse(fetch(url,{headers:xlHeader(),method:"GET"}));}
 return h;
 }
-function xlReq2(url,body,header){
+function xlReq2(url,body,header,method){
 var h=header||xlHeader();
-var r=JSON.parse(fetch(url,{headers:h,body:JSON.stringify(body),method:"POST"}));
+var m=method||"POST";
+var r=JSON.parse(fetch(url,{headers:h,body:JSON.stringify(body),method:m}));
 if(r.error=="captcha_invalid"||r.error_description=="验证码无效"){xlCaptcha();r=JSON.parse(fetch(url,{headers:xlHeader(),body:JSON.stringify(body),method:"POST"}));}
 return r;
 }
@@ -437,14 +450,30 @@ if(r.error_description)throw new Error(r.error_description);
 return r;
 }
 function xlRename(fid,name){
-var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files/"+fid,{name:name});
+var body={name:name};
+log("xlRename 请求：fid="+fid+" body="+JSON.stringify(body));
+try{
+var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files/"+fid,body,null,"PATCH");
+log("xlRename 返回："+JSON.stringify(r));
 if(r&&r.error_description)throw new Error(r.error_description);
 return r;
+}catch(e){
+log("xlRename 异常："+(e&&e.stack?e.stack:String(e)));
+throw new Error((e&&e.message)?e.message:"重命名请求异常");
+}
 }
 function xlDel(fids){xlShanchu(fids);}
 function xlShanchu(fids){
-var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files:batchDelete",{ids:fids,space:""});
+var body={ids:fids,space:""};
+log("xlShanchu 请求：body="+JSON.stringify(body));
+try{
+var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files:batchDelete",body);
+log("xlShanchu 返回："+JSON.stringify(r));
 if(r&&r.error_description)throw new Error(r.error_description);
+}catch(e){
+log("xlShanchu 异常："+(e&&e.stack?e.stack:String(e)));
+throw new Error((e&&e.message)?e.message:"删除请求异常");
+}
 }
 function xlMove(fids,to){
 var r=xlReq2("https://api-pan.xunlei.com/drive/v1/files:batchMove",{to:{parent_id:to=="0"?"":to},ids:fids});
@@ -495,6 +524,6 @@ cache[key]={t:Date.now(),v:v};storage0.putMyVar("pc",cache);
 return v;
 }
 
-var VER="2026.12.24.5";
+var VER="2026.12.24.6";
 $.exports={recList,recRestore,recRemove,mkdir,ren:gzRename,del:gzDel,mv:gzMove,saveShare,VER,W,C,ck,isLogin,check,setCk,logout,cap,fmt,parse,stoken,listSelf,listShare,play,qr,
 xlSendsms,xlSmsLogin,xlPwdLogin,xlListMagnet,xlOpenShare};
